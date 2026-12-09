@@ -1,0 +1,7 @@
+{
+  "bundle": "t001_missingness_report",
+  "source_file": "projekt.sas",
+  "source_blob_sha": "7a78b1890e009527167c907e183742e1c772946f",
+  "source_commit": "60f21602e5f0bef9e216e5b6c1897d1a7f01989f",
+  "notes": "Missing-data report/charts over TRAIN/VALID; sample TRAIN/VALID/dictionary tables built in autoexec.sas; only the libname path line was changed (replaced by autoexec libname)."
+}

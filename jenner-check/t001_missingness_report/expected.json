@@ -1,0 +1,19 @@
+{
+  "_captured_at": "2026-12-09T10:43:07.695729Z",
+  "_captured_run_id": "r_e0ec05fe7a0b4439a21d3af6f529babc",
+  "status": "ok",
+  "exit_code": 1,
+  "log_contains": [
+    "NOTE: Table WORK.MONTHS_CHECK created, with 19 rows and 4 columns.",
+    "NOTE: Table WORK.RAPORT_NULLS_ALL_T created, with 7 rows and 9 columns.",
+    "NOTE: Table WORK.REPORT_3_DATA created, with 5 rows and 3 columns."
+  ],
+  "log_does_not_contain": [
+    "ERROR:",
+    "[JENNER-ERROR"
+  ],
+  "diagnostics": {
+    "parse_errors": [],
+    "runtime_errors": []
+  }
+}

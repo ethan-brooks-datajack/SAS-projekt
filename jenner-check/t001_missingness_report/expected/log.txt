@@ -1,0 +1,818 @@
+1          options obs=100; /* cap input rows for the captured run */
+NOTE: Option OBS changed to 100.
+2
+3          /* sample data standing in for the original dane library */
+4          libname dane '.';
+NOTE: Library DANE assigned path=..
+5
+6          data dane.ABT_SAM_BEH_TRAIN;
+7          length cid 8 period $6 app_char_job_code $4 app_char_city $6 app_char_home_status $4 app_char_cars $3 app_char_marital_status $4;
+8          infile datalines dsd;
+9          input cid period $ app_char_job_code $ app_char_city $ app_char_home_status $ app_char_cars $ app_char_marital_status $
+10               agr9_Median_Cncr agr3_Sum_Inc beh_Max_Bal default_cus3 default_cus6 default_cus9 default_cus12;
+11         datalines;
+24         ;
+25         run;
+NOTE: DATA DANE.ABT_SAM_BEH_TRAIN
+
+NOTE: Processing inline DATALINES (12 lines)
+
+NOTE: The data set DANE.ABT_SAM_BEH_TRAIN has 12 observations and 14 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+26
+27         data dane.ABT_SAM_BEH_VALID;
+28         length cid 8 period $6 app_char_job_code $4 app_char_city $6 app_char_home_status $4 app_char_cars $3 app_char_marital_status $4;
+29         infile datalines dsd;
+30         input cid period $ app_char_job_code $ app_char_city $ app_char_home_status $ app_char_cars $ app_char_marital_status $
+31               agr9_Median_Cncr agr3_Sum_Inc beh_Max_Bal default_cus3 default_cus6 default_cus9 default_cus12;
+32         datalines;
+41         ;
+42         run;
+NOTE: DATA DANE.ABT_SAM_BEH_VALID
+
+NOTE: Processing inline DATALINES (8 lines)
+
+NOTE: The data set DANE.ABT_SAM_BEH_VALID has 8 observations and 14 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+43
+44         data dane.dictionary;
+45         length column_name $40 aggregation $8 var $12 stat $8 statc $8;
+46         infile datalines dsd;
+47         input column_name $ aggregation $ var $ stat $ statc $;
+48         datalines;
+56         ;
+57         run;
+NOTE: DATA DANE.DICTIONARY
+
+NOTE: Processing inline DATALINES (7 lines)
+
+NOTE: The data set DANE.DICTIONARY has 7 observations and 5 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+58
+59         /* libname dane is defined in autoexec.sas (sample data) */
+60
+61
+62         /* ��czenie TRAIN i VALID w jeden zbi�r */
+63         data ABT_SAM_BEH;
+64         set dane.ABT_SAM_BEH_TRAIN dane.ABT_SAM_BEH_VALID indsname=name;
+65         if scan(name,2) = 'ABT_SAM_BEH_TRAIN' then table_name = 'TRAIN';
+66         else table_name = 'VALID';
+67         run;
+NOTE: DATA WORK.ABT_SAM_BEH
+
+
+NOTE: There were 12 observations read from the data set DANE.ABT_SAM_BEH_TRAIN.
+NOTE: There were 8 observations read from the data set DANE.ABT_SAM_BEH_VALID.
+NOTE: The data set WORK.ABT_SAM_BEH has 20 observations and 15 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+68
+69         proc sort data=ABT_SAM_BEH;
+70         	by cid period;
+71         run;
+NOTE: PROC SORT data=WORK.ABT_SAM_BEH
+
+NOTE: There were 20 observations read from the data set WORK.ABT_SAM_BEH.
+NOTE: The data set WORK.ABT_SAM_BEH has 20 observations and 15 variables.
+NOTE: PROC SORT statement used.
+72
+73
+74         /* _________________________________________________________________ */
+75         /* Sprawdzanie liczebno�ci zbioru TRAIN i VALID dla kolejnych lat */
+76         proc sql;
+77         create table months_check as
+78         select table_name, period, substr(period,1,4) as year, count(*) as count
+79         from ABT_SAM_BEH
+80         group by table_name, period
+81         order by period, table_name
+82         ;
+83         run;
+NOTE: PROC SQL 
+
+NOTE: Table WORK.MONTHS_CHECK created, with 19 rows and 4 columns.
+NOTE: PROC SQL statement used.
+84
+85         title "Liczba obserwacji dla zbioru TRAIN i VALID dla kolejnych lat";
+86         proc sgplot data = months_check;
+87             vbar year / response=count group = table_name datalabel;
+88         	yaxis label='Liczba';
+89         run;
+NOTE: PROC SGPLOT data=WORK.MONTHS_CHECK
+
+NOTE: Listing image output written to ./ods_output/sgplot.svg.
+90         /* _________________________________________________________________ */
+91
+92
+93
+94
+95         %macro policz_braki(dataset);
+96
+97         	proc contents data=ABT_SAM_BEH out=colnames (keep=NAME) ;
+98         	run;
+99
+100        	%let dsid = %sysfunc(open(colnames));
+101        	%let num = %sysfunc(attrn(&dsid,nlobs));
+102        	%let vnum = %sysfunc(varnum(&dsid, NAME));
+103
+104        	data braki_danych;
+105        	set &dataset;
+106        	%do n=1 %to &num;
+107        		%let rc = %sysfunc(fetchobs(&dsid, &n));
+108        		%let name = %sysfunc(getvarc(&dsid,&vnum));
+109        		%if &name ^= cid and
+110        			&name ^= period and
+111        			&name ^= table_name
+112        		%then %do;
+113        			if missing(&name) then &name = 1;
+114        			else &name = 0;
+115        			&name = input(&name, best12.);
+116        		%end;
+117        	%end;
+118        	%let rc = %sysfunc(close(&dsid));
+119        	drop cid app_char_job_code app_char_city
+120        			app_char_home_status app_char_cars;
+121        	run;
+122
+123
+124        	proc sort data=braki_danych;
+125        		by period;
+126        	run;
+127
+128
+129        	proc sql noprint;
+130        	select NAME
+131        	into :columns separated by ' '
+132        	from colnames
+133        	where NAME not in ('app_char_cars',
+134        		'app_char_city', 'app_char_home_status',
+135        		'app_char_job_code', 'app_char_marital_status',
+136        		'cid', 'period', 'table_name');
+137        	quit;
+138
+139
+140        	proc summary noprint data=braki_danych;
+141        		class period table_name;
+142        		var &columns;
+143        		OUTPUT OUT=null_summary MEAN=&columns /autoname autolabel;
+144        	run;
+145
+146
+147        	data raport_nulls_by_set_period;
+148        	set null_summary;
+149        	if period ^= '' and table_name ^= '' then output;
+150        	drop _TYPE_ _FREQ_;
+151        	run;
+152        	proc transpose data=raport_nulls_by_set_period out=raport_nulls_by_set_period_t;
+153           	by period table_name;
+154        	run;
+155        	data raport_nulls_by_set_period_t;
+156        	set raport_nulls_by_set_period_t(rename=(_NAME_=column COL1=null_perc));
+157        	variable_group =  substr(column, 1, 3);
+158        	year = substr(period, 1, 4);
+159        	if substr(period, 5, 2) = 01 or substr(period, 5, 2) = 02 or substr(period, 5, 2) = 03 then quarter='Q1';
+160        	else if substr(period, 5, 2) = 04 or substr(period, 5, 2) = 05 or substr(period, 5, 2) = 06 then quarter='Q2';
+161        	else if substr(period, 5, 2) = 07 or substr(period, 5, 2) = 08 or substr(period, 5, 2) = 09 then quarter='Q3';
+162        	else if substr(period, 5, 2) = 10 or substr(period, 5, 2) = 11 or substr(period, 5, 2) = 12 then quarter='Q4';
+163        	year_quarter = year||quarter;
+164        	drop _LABEL_;
+165        	run;
+166        	proc sql;
+167        	create table raport_nulls_by_set_period_t as
+168        	select *,
+169        		CASE WHEN null_perc >= 0 and null_perc <= 0.2 THEN '0%-20%'
+170        			WHEN null_perc > 0.2 and null_perc <= 0.4 THEN '20%-40%'
+171        			WHEN null_perc > 0.4 and null_perc <= 0.6 THEN '40%-60%'
+172        			WHEN null_perc > 0.6 and null_perc <= 0.8 THEN '60%-80%'
+173        			WHEN null_perc > 0.8 and null_perc <= 1 THEN '80%-100%'
+174        		END AS null_perc_category
+175        	from raport_nulls_by_set_period_t a
+176        	left join dane.dictionary b
+177        	on a.column = b.column_name
+178        	;
+179        	quit;
+180
+181
+182        	data raport_nulls_by_set;
+183        	set null_summary;
+184        	if period = '' and table_name ^= '' then output;
+185        	drop _TYPE_ _FREQ_;
+186        	run;
+187        	proc transpose data=raport_nulls_by_set out=raport_nulls_by_set_t;
+188           	by period table_name;
+189        	run;
+190        	data raport_nulls_by_set_t;
+191        	set raport_nulls_by_set_t(rename=(_NAME_=column COL1=null_perc));
+192        	variable_group =  substr(column, 1, 3);
+193        	drop period _LABEL_;
+194        	run;
+195        	proc sql;
+196        	create table raport_nulls_by_set_t as
+197        	select *,
+198        		CASE WHEN null_perc >= 0 and null_perc <= 0.2 THEN '0%-20%'
+199        			WHEN null_perc > 0.2 and null_perc <= 0.4 THEN '20%-40%'
+200        			WHEN null_perc > 0.4 and null_perc <= 0.6 THEN '40%-60%'
+201        			WHEN null_perc > 0.6 and null_perc <= 0.8 THEN '60%-80%'
+202        			WHEN null_perc > 0.8 and null_perc <= 1 THEN '80%-100%'
+203        		END AS null_perc_category
+204        	from raport_nulls_by_set_t a
+205        	left join dane.dictionary b
+206        	on a.column = b.column_name
+207        	;
+208        	quit;
+209
+210
+211        	data raport_nulls_all;
+212        	set null_summary;
+213        	if period = '' and table_name = '' then output;
+214        	drop _TYPE_ _FREQ_;
+215        	run;
+216        	proc transpose data=raport_nulls_all out=raport_nulls_all_t;
+217           	by period table_name;
+218        	run;
+219        	data raport_nulls_all_t;
+220        	set raport_nulls_all_t(rename=(_NAME_=column COL1=null_perc));
+221        	variable_group =  substr(column, 1, 3);
+222        	drop period table_name _LABEL_;
+223        	run;
+224        	proc sql;
+225        	create table raport_nulls_all_t as
+226        	select *,
+227        		CASE WHEN null_perc >= 0 and null_perc <= 0.2 THEN '0%-20%'
+228        			WHEN null_perc > 0.2 and null_perc <= 0.4 THEN '20%-40%'
+229        			WHEN null_perc > 0.4 and null_perc <= 0.6 THEN '40%-60%'
+230        			WHEN null_perc > 0.6 and null_perc <= 0.8 THEN '60%-80%'
+231        			WHEN null_perc > 0.8 and null_perc <= 1 THEN '80%-100%'
+232        		END AS null_perc_category
+233        	from raport_nulls_all_t a
+234        	left join dane.dictionary b
+235        	on a.column = b.column_name
+236        	;
+237        	quit;
+238
+239        %mend;
+240
+241
+242        %policz_braki(ABT_SAM_BEH);
+NOTE: PROC CONTENTS data=WORK.ABT_SAM_BEH
+
+NOTE: The data set WORK.COLNAMES has 15 observations and 1 variables.
+NOTE: DATA WORK.BRAKI_DANYCH
+
+NOTE: Numeric values have been converted to character values at the places given by: (Line):(Column).
+
+NOTE: There were 20 observations read from the data set WORK.ABT_SAM_BEH.
+NOTE: The data set WORK.BRAKI_DANYCH has 20 observations and 10 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: PROC SORT data=WORK.BRAKI_DANYCH
+
+NOTE: There were 20 observations read from the data set WORK.BRAKI_DANYCH.
+NOTE: The data set WORK.BRAKI_DANYCH has 20 observations and 10 variables.
+NOTE: PROC SORT statement used.
+NOTE: PROC SQL 
+
+NOTE: PROC SQL statement used.
+NOTE: PROC SUMMARY
+NOTE: The data set WORK.NULL_SUMMARY has 33 observations and 11 variables.
+NOTE: PROC SUMMARY statement used.
+NOTE: DATA WORK.RAPORT_NULLS_BY_SET_PERIOD
+
+
+NOTE: There were 33 observations read from the data set WORK.NULL_SUMMARY.
+NOTE: The data set WORK.RAPORT_NULLS_BY_SET_PERIOD has 19 observations and 9 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: PROC TRANSPOSE data=WORK.RAPORT_NULLS_BY_SET_PERIOD
+
+NOTE: The data set WORK.RAPORT_NULLS_BY_SET_PERIOD_T has 133 observations and 5 variables.
+NOTE: DATA WORK.RAPORT_NULLS_BY_SET_PERIOD_T
+
+NOTE: Character values have been converted to numeric values at the places given by: (Line):(Column).
+
+NOTE: There were 100 observations read from the data set WORK.RAPORT_NULLS_BY_SET_PERIOD_T.
+NOTE: The data set WORK.RAPORT_NULLS_BY_SET_PERIOD_T has 100 observations and 8 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: PROC SQL 
+
+WARNING: This CREATE TABLE statement recursively references the target table. A consequence of this is a possible data integrity problem.
+NOTE: Table WORK.RAPORT_NULLS_BY_SET_PERIOD_T created, with 100 rows and 14 columns.
+NOTE: PROC SQL statement used.
+NOTE: DATA WORK.RAPORT_NULLS_BY_SET
+
+
+NOTE: There were 33 observations read from the data set WORK.NULL_SUMMARY.
+NOTE: The data set WORK.RAPORT_NULLS_BY_SET has 2 observations and 9 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: PROC TRANSPOSE data=WORK.RAPORT_NULLS_BY_SET
+
+NOTE: The data set WORK.RAPORT_NULLS_BY_SET_T has 14 observations and 5 variables.
+NOTE: DATA WORK.RAPORT_NULLS_BY_SET_T
+
+
+NOTE: There were 14 observations read from the data set WORK.RAPORT_NULLS_BY_SET_T.
+NOTE: The data set WORK.RAPORT_NULLS_BY_SET_T has 14 observations and 4 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: PROC SQL 
+
+WARNING: This CREATE TABLE statement recursively references the target table. A consequence of this is a possible data integrity problem.
+NOTE: Table WORK.RAPORT_NULLS_BY_SET_T created, with 14 rows and 10 columns.
+NOTE: PROC SQL statement used.
+NOTE: DATA WORK.RAPORT_NULLS_ALL
+
+
+NOTE: There were 33 observations read from the data set WORK.NULL_SUMMARY.
+NOTE: The data set WORK.RAPORT_NULLS_ALL has 1 observations and 9 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: PROC TRANSPOSE data=WORK.RAPORT_NULLS_ALL
+
+NOTE: The data set WORK.RAPORT_NULLS_ALL_T has 7 observations and 5 variables.
+NOTE: DATA WORK.RAPORT_NULLS_ALL_T
+
+
+NOTE: There were 7 observations read from the data set WORK.RAPORT_NULLS_ALL_T.
+NOTE: The data set WORK.RAPORT_NULLS_ALL_T has 7 observations and 3 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: PROC SQL 
+
+WARNING: This CREATE TABLE statement recursively references the target table. A consequence of this is a possible data integrity problem.
+NOTE: Table WORK.RAPORT_NULLS_ALL_T created, with 7 rows and 9 columns.
+NOTE: PROC SQL statement used.
+243        /* Makro zwraca nast�puj�ce tabele: */
+244        /*RAPORT_NULLS_ALL_T - podsumowanie % brak�w danych dla obu zbior�w dla ca�ego okresu*/
+245        /*RAPORT_NULLS_BY_SET_T - podsumowanie % brak�w danych dla obu zbior�w dla ca�ego okresu z podzia�em na zbi�r*/
+246        /*RAPORT_NULLS_BY_SET_PERIOD_T - podsumowanie % brak�w danych dla obu zbior�w dla ca�ego okresu z podzia�em na zbi�r i okres*/
+247
+248
+249        /* Sprawdzanie liczebnosci poszczegolnych klas wybranej zmiennej */
+250        %let column_to_check = agr9_Median_Cncr;
+251        proc sql;
+252        create table test as
+253        select &column_to_check, count(*) as cnt
+254        from ABT_SAM_BEH
+255        group by &column_to_check;
+256        quit;
+NOTE: PROC SQL 
+
+NOTE: Table WORK.TEST created, with 11 rows and 2 columns.
+NOTE: PROC SQL statement used.
+257
+258
+259
+260
+261        /* Punkt 1*/
+262        /*Analiza brak�w danych, ich udzia��w w czasie */
+263        /*(czyli stabilno�ci w czasie) i por�wnywania udzia��w */
+264        /*pomi�dzy zbiorami train i valid (czyli stabilno�ci na zbiorach) */
+265        /*w postaci szczeg�owego raportu tabelarycznego.*/
+266        /* _________________________________________________________________ */
+267        /* RAPORTY */
+268
+269
+270        /* Raport 0 */
+271        /* Zmienne celu */
+272        proc sql;
+273        create table report_0_data as
+274        select table_name, column, mean(null_perc) as null_perc, year_quarter
+275        from RAPORT_NULLS_BY_SET_PERIOD_T
+276        where column in ('default_cus3', 'default_cus6', 'default_cus9', 'default_cus12')
+277        group by year_quarter, table_name, column
+278        order by column, year_quarter, table_name;
+279        quit;
+NOTE: PROC SQL 
+
+NOTE: Table WORK.REPORT_0_DATA created, with 40 rows and 4 columns.
+NOTE: PROC SQL statement used.
+280        proc report data=report_0_data;
+281           columns year_quarter column table_name null_perc;
+282           define column / 'Kolumna' GROUP WIDTH=6 CENTER;
+283           define table_name / 'Pr�ba' GROUP WIDTH=6 CENTER;
+284           define null_perc / '�redni udzia� brak�w danych' GROUP WIDTH=6 CENTER;
+285           define year_quarter / 'Okres' GROUP WIDTH=6 CENTER;
+286           title 'Udzia� brak�w danych dla zmiennych celu';
+287        run;
+NOTE: PROC REPORT data=WORK.REPORT_0_DATA
+
+
+NOTE: There were 40 observations read from the data set WORK.REPORT_0_DATA.
+NOTE: PROC REPORT elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+288
+289
+290
+291
+292        /* Raport 1 */
+293        /* Zmienne ze 100% brakiem danych */
+294        proc report data=RAPORT_NULLS_ALL_T;
+295           where null_perc=1;
+296           columns column_name null_perc aggregation var;
+297           define column_name / 'Nazwa zmiennej' GROUP WIDTH=6 CENTER;
+298           define null_perc / 'Udzia� brak�w' GROUP WIDTH=6 CENTER f=percent9.3;
+299           define aggregation / 'Agregacja' GROUP WIDTH=6 CENTER;
+300           define var / 'Kategoria zmiennej' GROUP WIDTH=6 CENTER;
+301           title 'Zmienne z najwi�kszym udzia�em brak�w danych';
+302        run;
+NOTE: PROC REPORT data=WORK.RAPORT_NULLS_ALL_T
+
+NOTE: No observations in input data set.
+
+NOTE: There were 0 observations read from the data set WORK.RAPORT_NULLS_ALL_T.
+      WHERE null_perc=1;
+NOTE: PROC REPORT elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: No observations were selected from data set WORK.RAPORT_NULLS_ALL_T.
+303
+304
+305        /* Raport 2 */
+306        /* Zmienne ze 100% brakiem danych - liczba wzgl�dem agregacji i kategorii */
+307        data report_2_data_1;
+308        set RAPORT_NULLS_ALL_T;
+309        where null_perc = 1;
+310        run;
+NOTE: DATA WORK.REPORT_2_DATA_1
+
+
+NOTE: There were 0 observations read from the data set WORK.RAPORT_NULLS_ALL_T.
+      WHERE null_perc=1;
+NOTE: The data set WORK.REPORT_2_DATA_1 has 0 observations and 9 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+311        proc sql;
+312        create table report_2_data_2 as
+313        select aggregation, var, count(*) as count
+314        from report_2_data_1
+315        group by aggregation, var;
+316        quit;
+NOTE: PROC SQL 
+
+NOTE: Table WORK.REPORT_2_DATA_2 created, with 0 rows and 3 columns.
+NOTE: PROC SQL statement used.
+317        proc report data=report_2_data_2;
+318           columns aggregation var count;
+319           define aggregation / 'Agregacja' GROUP WIDTH=6 CENTER;
+320           define var / 'Kategoria zmiennej' GROUP WIDTH=6 CENTER;
+321           define count / '��czna liczba zmiennych' GROUP WIDTH=6 CENTER;
+322           title 'Liczba zmiennych ze 100% brakiem danych wzgl�dem kategorii';
+323        run;
+NOTE: PROC REPORT data=WORK.REPORT_2_DATA_2
+
+NOTE: No observations in data set WORK.REPORT_2_DATA_2.
+NOTE: No observations in input data set.
+
+NOTE: There were 0 observations read from the data set WORK.REPORT_2_DATA_2.
+NOTE: PROC REPORT elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+324
+325
+326        /* Raport 3 */
+327        /* Liczba zmiennych wzgl�dem �r�d�a danych, grupy i przedzia�u udzia�u brak�w */
+328        proc sql;
+329        create table report_3_data as
+330        select table_name, null_perc_category, count(*) as count
+331        from RAPORT_NULLS_BY_SET_T
+332        group by null_perc_category, table_name;
+333        quit;
+NOTE: PROC SQL 
+
+NOTE: Table WORK.REPORT_3_DATA created, with 5 rows and 3 columns.
+NOTE: PROC SQL statement used.
+334        proc report data=report_3_data;
+335           columns table_name null_perc_category count;
+336           define table_name / 'Pr�ba' GROUP WIDTH=6 CENTER;
+337           define null_perc_category / 'Udzia� brak�w danych' GROUP WIDTH=6 CENTER;
+338           define count / '��czna liczba zmiennych' GROUP WIDTH=6 CENTER;
+339           title 'Liczba zmiennych wzgl�dem pr�by i udzia�u brak�w danych';
+340        run;
+NOTE: PROC REPORT data=WORK.REPORT_3_DATA
+
+
+NOTE: There were 5 observations read from the data set WORK.REPORT_3_DATA.
+NOTE: PROC REPORT elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+341
+342
+343        /* Raport 4 */
+344        /* Zmienne o najwi�kszej zmienno�ci udzia�u brak�w danych */
+345        proc sql;
+346        create table report_4_data_1 as
+347        select column, std(null_perc) as null_perc_std /*max(null_perc) - min(null_perc) as null_perc_diff*/
+348        from RAPORT_NULLS_BY_SET_PERIOD_T
+349        group by column
+350        order by calculated null_perc_std desc;
+351        quit;
+NOTE: PROC SQL 
+
+NOTE: Table WORK.REPORT_4_DATA_1 created, with 7 rows and 2 columns.
+NOTE: PROC SQL statement used.
+352        proc sql;
+353        create table report_4_data_2 as
+354        select * from report_4_data_1 (OBS=20);
+355        quit;
+NOTE: PROC SQL 
+
+NOTE: Table WORK.REPORT_4_DATA_2 created, with 7 rows and 2 columns.
+NOTE: PROC SQL statement used.
+356        proc report data=report_4_data_2;
+357           columns column null_perc_std;
+358           define column / 'Kolumna' GROUP WIDTH=6 CENTER;
+359           define null_perc_std / 'Odchylenie standardowe udzia�u brak�w danych' GROUP WIDTH=6 CENTER;
+360           title 'TOP20 zmiennych o najwi�kszej zmienno�ci udzia�u brak�w danych na przestrzeni czasu obserwacji';
+361        run;
+NOTE: PROC REPORT data=WORK.REPORT_4_DATA_2
+
+
+NOTE: There were 7 observations read from the data set WORK.REPORT_4_DATA_2.
+NOTE: PROC REPORT elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+362
+363
+364        /* Raport 5 */
+365        /* �redni udzia� brak�w danych na wszystkich zmiennych wzgl�dem pr�by po latach */
+366        proc sql;
+367        create table report_5_data as
+368        select table_name, year, mean(null_perc) as mean_null_perc
+369        from RAPORT_NULLS_BY_SET_PERIOD_T
+370        group by table_name, year;
+371        quit;
+NOTE: PROC SQL 
+
+NOTE: Table WORK.REPORT_5_DATA created, with 4 rows and 3 columns.
+NOTE: PROC SQL statement used.
+372        proc report data=report_5_data;
+373           columns year table_name mean_null_perc;
+374           define year / 'Rok obserwacji' GROUP WIDTH=6 CENTER;
+375           define table_name / 'Pr�ba' GROUP WIDTH=6 CENTER;
+376           define mean_null_perc / '�redni udzia� brak�w danych' GROUP WIDTH=6 CENTER;
+377           title '�redni udzia� brak�w danych wzgl�dem pr�by i roku obserwacji';
+378        run;
+NOTE: PROC REPORT data=WORK.REPORT_5_DATA
+
+
+NOTE: There were 4 observations read from the data set WORK.REPORT_5_DATA.
+NOTE: PROC REPORT elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+379
+380
+381        /* Raport 6 */
+382        /* �redni udzia� brak�w danych wzgl�dem grupy zmiennych i pr�by */
+383        proc sql;
+384        create table report_6_data as
+385        select table_name, variable_group, mean(null_perc) as null_perc_mean
+386        from RAPORT_NULLS_BY_SET_T
+387        group by variable_group, table_name;
+388        quit;
+NOTE: PROC SQL 
+
+NOTE: Table WORK.REPORT_6_DATA created, with 6 rows and 3 columns.
+NOTE: PROC SQL statement used.
+389        proc report data=report_6_data;
+390           columns variable_group table_name null_perc_mean;
+391           define variable_group / 'Grupa zmiennej' GROUP WIDTH=6 CENTER;
+392           define table_name / 'Pr�ba' GROUP WIDTH=6 CENTER;
+393           define null_perc_mean / '�redni udzia� brak�w danych' GROUP WIDTH=6 CENTER;
+394           title '�redni udzia� brak�w danych wzgl�dem grupy zmiennych i pr�by';
+395        run;
+NOTE: PROC REPORT data=WORK.REPORT_6_DATA
+
+
+NOTE: There were 6 observations read from the data set WORK.REPORT_6_DATA.
+NOTE: PROC REPORT elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+396
+397
+398        /* Raport 7 */
+399        /* �redni udzia� brak�w danych wzgl�dem rodzaju statystyki */
+400        proc sql;
+401        create table report_7_data as
+402        select stat, statc, mean(null_perc) as null_perc_mean
+403        from RAPORT_NULLS_BY_SET_T
+404        group by stat, statc;
+405        quit;
+NOTE: PROC SQL 
+
+NOTE: Table WORK.REPORT_7_DATA created, with 4 rows and 3 columns.
+NOTE: PROC SQL statement used.
+406        proc report data=report_7_data;
+407           columns stat statc null_perc_mean;
+408           define stat / 'Statystyka' GROUP WIDTH=6 CENTER;
+409           define statc / 'Max/Min/Sum' GROUP WIDTH=6 CENTER;
+410           define null_perc_mean / '�redni udzia� brak�w danych' GROUP WIDTH=6 CENTER;
+411           title '�redni udzia� brak�w danych wzgl�dem rodzaju statystyki';
+412        run;
+NOTE: PROC REPORT data=WORK.REPORT_7_DATA
+
+
+NOTE: There were 4 observations read from the data set WORK.REPORT_7_DATA.
+NOTE: PROC REPORT elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+413
+414
+415        /* Raport 8 */
+416        /* �redni udzia� brak�w danych wzgl�dem kwarta�u i pr�by */
+417        proc sql;
+418        create table report_8_data as
+419        select quarter, table_name, mean(null_perc) as null_perc_mean
+420        from RAPORT_NULLS_BY_SET_PERIOD_T
+421        group by quarter, table_name;
+422        quit;
+NOTE: PROC SQL 
+
+NOTE: Table WORK.REPORT_8_DATA created, with 8 rows and 3 columns.
+NOTE: PROC SQL statement used.
+423        proc report data=report_8_data;
+424           columns quarter table_name null_perc_mean;
+425           define quarter / 'Kwarta�' GROUP WIDTH=6 CENTER;
+426           define table_name / 'Pr�ba' GROUP WIDTH=6 CENTER;
+427           define null_perc_mean / '�redni udzia� brak�w danych' GROUP WIDTH=6 CENTER;
+428           title '�redni udzia� brak�w danych wzgl�dem rodzaju statystyki';
+429        run;
+NOTE: PROC REPORT data=WORK.REPORT_8_DATA
+
+
+NOTE: There were 8 observations read from the data set WORK.REPORT_8_DATA.
+NOTE: PROC REPORT elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+430
+431
+432
+433
+434
+435        /* _________________________________________________________________ */
+436        /* WYKRESY */
+437        /* Punkt 2*/
+438        /*Analiza brak�w danych w postaci zwizualizowanych graficznych raport�w */
+439        /*w celu szybkiego identyfikowania zmiennych z wi�ksz� i mniejsz� */
+440        /*liczb� brak�w danych oraz z ich r�n� stabilno�ci�.*/
+441
+442
+443        /* Wykres 0 - rozk�ad brak�w danych w czasie (po kolejnych kwarta�ach) - mo�na zadeklarowa� dowolne zmienne (wpisa� w %let) - agregacja po zbiorach */
+444        %let plot_0_variables = ('default_cus3', 'default_cus6', 'default_cus9', 'default_cus12');
+445        proc sql;
+446        create table plot_0_data as
+447        select column, mean(null_perc) as null_perc, year_quarter
+448        from RAPORT_NULLS_BY_SET_PERIOD_T
+449        where column in &plot_0_variables.
+450        group by year_quarter, column
+451        order by column, year_quarter;
+452        quit;
+NOTE: PROC SQL 
+
+NOTE: Table WORK.PLOT_0_DATA created, with 20 rows and 3 columns.
+NOTE: PROC SQL statement used.
+453        proc sgplot data = plot_0_data;
+454        series x=year_quarter y=null_perc / group=column;
+455        	xaxis label="Kwarta�" labelattrs=(size=12) valueattrs=(size=5);
+456        	yaxis label="Udzia� brak�w danych" labelattrs=(size=12) valueattrs=(size=10);
+457        	keylegend / title='Zmienna';
+458         title 'Udzia� brak�w danych dla wybranych zmiennych';
+459        run;
+NOTE: PROC SGPLOT data=WORK.PLOT_0_DATA
+
+NOTE: Listing image output written to ./ods_output/sgplot1.svg.
+460
+461
+462        /* Wykres 1 */
+463        title "�redni udzia� brak�w danych dla zbioru TRAIN i VALID dla kolejnych lat";
+464        proc sgplot data = report_5_data;
+465            vbar year / response=mean_null_perc group = table_name groupdisplay=cluster
+466        	datalabel;
+467        	yaxis grid label='�redni udzia� brak�w danych';
+468        	keylegend / title='Pr�ba';
+469        	xaxis grid label='Rok';
+470        run;
+NOTE: PROC SGPLOT data=WORK.REPORT_5_DATA
+
+NOTE: Listing image output written to ./ods_output/sgplot2.svg.
+471
+472
+473        /* Wykres 2 */
+474        title "�redni udzia� brak�w danych dla zbioru TRAIN i VALID dla kwarta��w";
+475        proc sgplot data = report_8_data;
+476            vbar quarter / response=null_perc_mean group = table_name groupdisplay=cluster
+477        	datalabel;
+478        	yaxis grid label='�redni udzia� brak�w danych';
+479        	xaxis grid label='Kwarta�';
+480        	keylegend / title='Pr�ba';
+481        run;
+NOTE: PROC SGPLOT data=WORK.REPORT_8_DATA
+
+NOTE: Listing image output written to ./ods_output/sgplot3.svg.
+482
+483
+484        /* Wykres 3 */
+485        title "�redni udzia� brak�w danych dla zbioru TRAIN i VALID dla grup zmiennych";
+486        proc sgplot data = report_6_data;
+487            vbar variable_group / response=null_perc_mean group = table_name groupdisplay=cluster
+488        	datalabel;
+489        	yaxis grid label='�redni udzia� brak�w danych';
+490        	xaxis grid label='Grupa zmiennej';
+491        	keylegend / title='Pr�ba';
+492        run;
+NOTE: PROC SGPLOT data=WORK.REPORT_6_DATA
+
+NOTE: Listing image output written to ./ods_output/sgplot4.svg.
+493
+494
+495        /* Wykres 4 */
+496        proc sql;
+497        create table plot_4_data as
+498        select year, variable_group, mean(null_perc) as null_perc_mean
+499        from RAPORT_NULLS_BY_SET_PERIOD_T
+500        group by year, variable_group;
+501        quit;
+NOTE: PROC SQL 
+
+NOTE: Table WORK.PLOT_4_DATA created, with 6 rows and 3 columns.
+NOTE: PROC SQL statement used.
+502        title "�redni udzia� brak�w danych dla grup zmiennych na przestrzeni lat";
+503        proc sgplot data = plot_4_data;
+504            vbar year / response=null_perc_mean group = variable_group groupdisplay=cluster
+505        	datalabel;
+506        	yaxis grid label='�redni udzia� brak�w danych';
+507        	xaxis grid label='Rok';
+508        	keylegend / title='Grupy zmiennych';
+509        run;
+NOTE: PROC SGPLOT data=WORK.PLOT_4_DATA
+
+NOTE: Listing image output written to ./ods_output/sgplot5.svg.
+510
+511
+512        /* Wykres 5 */
+513        proc sql;
+514        create table plot_5_data_1 as
+515        select year, count(column) as colname_year_cnt
+516        from RAPORT_NULLS_BY_SET_PERIOD_T
+517        group by year;
+518        quit;
+NOTE: PROC SQL 
+
+NOTE: Table WORK.PLOT_5_DATA_1 created, with 2 rows and 2 columns.
+NOTE: PROC SQL statement used.
+519        proc sql;
+520        create table plot_5_data_2 as
+521        select distinct a.year, null_perc_category, count(column)/colname_year_cnt as count_perc
+522        from RAPORT_NULLS_BY_SET_PERIOD_T a
+523        left join plot_5_data_1 b
+524        	on a.year = b.year
+525        group by a.year, null_perc_category
+526        order by a.year, null_perc_category;
+527        quit;
+NOTE: PROC SQL 
+
+NOTE: The query requires remerging summary statistics back with the original data.
+NOTE: Table WORK.PLOT_5_DATA_2 created, with 5 rows and 3 columns.
+NOTE: PROC SQL statement used.
+528        title "Udzia� zmiennych wzgl�dem procentowego przedzia�u brak�w danych na przestrzeni lat";
+529        proc sgplot data = plot_5_data_2;
+530            vbar year / response=count_perc group = null_perc_category groupdisplay=cluster
+531        	datalabel;
+532        	yaxis grid label='Udzia� zmiennych';
+533        	xaxis grid label='Rok';
+534        	keylegend / title='Procentowy przedzia� brak�w danych dla zmiennej';
+535        run;
+NOTE: PROC SGPLOT data=WORK.PLOT_5_DATA_2
+
+NOTE: Listing image output written to ./ods_output/sgplot6.svg.
+536
+537
+538        /* Wykres 6 */
+539        /* Wykres dowolnej wskazanej zmiennej - wykres punktowy */
+540        %let zmienna_wykres = default_cus6;
+541        title "Udzia� brak�w danych dla zmiennej '&zmienna_wykres.' dla kolejnych okres�w";
+542        proc sgplot data = RAPORT_NULLS_BY_SET_PERIOD;
+543            scatter x=period y=&zmienna_wykres / group = table_name;
+544        	yaxis grid label='Udzia� brak�w danych';
+545        	xaxis grid display=none;
+546        	keylegend / title='Pr�ba';
+547        run;
+NOTE: PROC SGPLOT data=WORK.RAPORT_NULLS_BY_SET_PERIOD
+
+NOTE: Listing image output written to ./ods_output/sgplot7.svg.

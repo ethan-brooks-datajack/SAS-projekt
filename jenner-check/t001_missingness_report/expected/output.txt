@@ -1,0 +1,181 @@
+                              Liczba obserwacji dla zbioru TRAIN i VALID dla kolejnych lat                             1
+                                                                                 10:42 Wednesday, December 9, 2026
+
+                                                 The CONTENTS Procedure
+
+                         Data Set Name        WORK.ABT_SAM_BEH       Observations          20
+                         Member Type          DATA                   Variables             15
+                         Engine               PARQUET                Indexes               0
+                         Created              12/09/2026 10:42:55    Deleted Observations  0
+                         Last Modified        12/09/2026 10:42:55    Compressed            NO
+                         Protection                                  Sorted                YES
+                         Data Set Type
+                         Label
+                         Encoding             utf-8  Unicode (UTF-8)
+
+
+                                            Engine/Host Dependent Information
+
+Filename           /tmp/work/r_e0ec05fe7a0b4439a21d3af6f529babc/work/74a58a38-393f-494d-97de-0accca7ae6b1/abt_sam_beh.pa
+                   rquet
+Release Created    1.5.137
+Host Created       LINUX
+Inode Number       15532357
+Access Permission  rw-r--r--
+File Size (bytes)  10736
+
+
+                                       Alphabetic List of Variables and Attributes
+
+                                       #    Variable                   Type    Len
+
+                                       9    agr3_Sum_Inc               Num       8
+                                       8    agr9_Median_Cncr           Num       8
+                                       6    app_char_cars              Char      3
+                                       4    app_char_city              Char      6
+                                       5    app_char_home_status       Char      4
+                                       3    app_char_job_code          Char      4
+                                       7    app_char_marital_status    Char      4
+                                      10    beh_Max_Bal                Num       8
+                                       1    cid                        Num       8
+                                      11    default_cus3               Num       8
+                                      12    default_cus6               Num       8
+                                      13    default_cus9               Num       8
+                                      14    default_cus12              Num       8
+                                       2    period                     Char      6
+                                      15    table_name                 Char      5
+
+
+                                                    Sort Information
+
+                                           Sortedby                cid period
+                                           Validated               YES
+                                           Character Set           ASCII
+
+                                        Udzia� brak�w danych dla zmiennych celu                                        2
+                                                                                 10:42 Wednesday, December 9, 2026
+
+                                                                     �redni
+                                                                     udzia�
+                                                     Kolumn          brak�w
+                                             Okres     a     Pr�ba   danych
+                                             2019    defaul  TRAIN     1   
+                                                             VALID     1   
+                                                     defaul  TRAIN     0   
+                                                             VALID     0   
+                                                     defaul  TRAIN    0.5  
+                                                             VALID    0.5  
+                                                     defaul  TRAIN    0.75 
+                                                             VALID    0.5  
+                                             2019    defaul  TRAIN     0   
+                                                             VALID     1   
+                                                     defaul  TRAIN    0.5  
+                                                             VALID     0   
+                                                     defaul  TRAIN     0   
+                                                             VALID     0   
+                                                     defaul  TRAIN     0   
+                                                             VALID     0   
+                                             2019    defaul  TRAIN     0   
+                                                             VALID     0   
+                                                     defaul  TRAIN     0   
+                                                             VALID     0   
+                                                     defaul  TRAIN     0   
+                                                             VALID     0   
+                                                     defaul  TRAIN     1   
+                                                             VALID     1   
+                                             2019    defaul  TRAIN    0.5  
+                                                             VALID     0   
+                                                     defaul  TRAIN     0   
+                                                             VALID     1   
+                                                     defaul  TRAIN     0   
+                                                             VALID     0   
+                                                     defaul  TRAIN    0.5  
+                                                             VALID     0   
+                                             2020    defaul  TRAIN     0   
+                                                             VALID     0   
+                                                     defaul  TRAIN     0   
+                                                             VALID     0   
+                                                     defaul  TRAIN     1   
+                                                             VALID     0   
+                                                     defaul  TRAIN     0   
+                                                             VALID     0
+                                Liczba zmiennych wzgl�dem pr�by i udzia�u brak�w danych                                3
+                                                                                 10:42 Wednesday, December 9, 2026
+
+                                                                 ��czna
+                                                         Udzia�  liczba
+                                                         brak�w  zmienn
+                                                 Pr�ba   danych   ych
+                                                 TRAIN   0%-20%    2   
+                                                         40%-60    5   
+                                                 VALID   0%-20%    2   
+                                                         20%-40    3   
+                                                         40%-60    2
+             TOP20 zmiennych o najwi�kszej zmienno�ci udzia�u brak�w danych na przestrzeni czasu obserwacji            4
+                                                                                 10:42 Wednesday, December 9, 2026
+
+                                                             Odchyl
+                                                              enie
+                                                             standa
+                                                             rdowe
+                                                             udzia�
+                                                               u
+                                                     Kolumn  brak�w
+                                                       a     danych
+                                                     agr3_S  0.4952
+                                                     agr9_M  0.4952
+                                                     beh_Ma  0.4875
+                                                     defaul  0.5136
+                                                     defaul  0.3631
+                                                     defaul  0.4258
+                                                     defaul  0.4875
+                              �redni udzia� brak�w danych wzgl�dem pr�by i roku obserwacji                             5
+                                                                                 10:42 Wednesday, December 9, 2026
+
+                                                                 �redni
+                                                  Rok            udzia�
+                                                 obserw          brak�w
+                                                  acji   Pr�ba   danych
+                                                  2019   TRAIN   0.3265
+                                                         VALID   0.3714
+                                                  2020   TRAIN   0.4444
+                                                         VALID   0.2857
+                              �redni udzia� brak�w danych wzgl�dem grupy zmiennych i pr�by                             6
+                                                                                 10:42 Wednesday, December 9, 2026
+
+                                                                 �redni
+                                                 Grupa           udzia�
+                                                 zmienn          brak�w
+                                                   ej    Pr�ba   danych
+                                                  agr    TRAIN   0.4167
+                                                         VALID   0.4375
+                                                  beh    TRAIN   0.4167
+                                                         VALID   0.375 
+                                                  def    TRAIN   0.2917
+                                                         VALID   0.2813
+                                �redni udzia� brak�w danych wzgl�dem rodzaju statystyki                                7
+                                                                                 10:42 Wednesday, December 9, 2026
+
+                                                                 �redni
+                                                          Max    udzia�
+                                                 Statys   Min    brak�w
+                                                  tyka    Sum    danych
+                                                  Max     Max    0.3958
+                                                 Median   Max    0.4583
+                                                  Min     Min    0.2865
+                                                  Sum     Sum    0.3958
+                                �redni udzia� brak�w danych wzgl�dem rodzaju statystyki                                8
+                                                                                 10:42 Wednesday, December 9, 2026
+
+                                                                 �redni
+                                                                 udzia�
+                                                 Kwarta          brak�w
+                                                   �     Pr�ba   danych
+                                                   Q1    TRAIN   0.4348
+                                                         VALID   0.4286
+                                                   Q2    TRAIN   0.2857
+                                                         VALID   0.2857
+                                                   Q3    TRAIN   0.2857
+                                                         VALID   0.4286
+                                                   Q4    TRAIN   0.2857
+                                                         VALID   0.1429
